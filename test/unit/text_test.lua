@@ -52,7 +52,7 @@ g.test_set = function()
         t.assert_equals(req.fast, nil)
     end
     t.assert_equals(parse('cas k 0 0 1 5\r\nx\r\n').fast, nil)
-    -- Extra arguments are ignored, as in memcached 1.6.45; noreply is the
+    -- Extra arguments are ignored, as in memcached 1.6.46; noreply is the
     -- last token.
     req = parse('set k 0 0 1 whatever\r\nx\r\n')
     t.assert_equals(req.noreply, false)
@@ -136,17 +136,25 @@ end
 
 g.test_storage_errors = function()
     local FORMAT = 'CLIENT_ERROR bad command line format\r\n'
-    -- As memcached 1.6.45: too few tokens or a bad length fail before the
-    -- length is known, and noreply doesn't hide that.
+    -- As memcached 1.6.46: too few tokens or a bad length fail before the
+    -- length is known, and noreply doesn't hide that. A bad length closes
+    -- the connection after the error: the data block can't be skipped.
+    t.assert_equals(
+        parsed('set k 0 0\r\n'),
+        {false, #'set k 0 0\r\n' + 1, FORMAT}
+    )
     for _, line in ipairs({
-        'set k 0 0\r\n',
         'set k 0 0 -1\r\n',
         'set k 0 0 0x10\r\n',
         'set k 0 0 +1\r\n',
         'set k 0 0 2147483646\r\n',
+        'set k 0 0 4294967295\r\n',
         'set k 0 0 noreply\r\n',
+        'set k 0 0 -1 noreply\r\n',
+        'cas k 0 0 x 1\r\n',
+        'append k 0 0 -1\r\n',
     }) do
-        t.assert_equals(parsed(line), {false, #line + 1, FORMAT}, line)
+        t.assert_equals(parsed(line), {false, #line + 1, FORMAT, true}, line)
     end
     -- The other errors swallow the data block (1 byte + \r\n here).
     local cases = {
@@ -336,7 +344,7 @@ g.test_delete = function()
     t.assert_equals(parse('delete k noreply\r\n').noreply, true)
     t.assert_equals(parse('delete k 0\r\n').noreply, false)
     t.assert_equals(parse('delete k 0 noreply\r\n').noreply, true)
-    -- As memcached 1.6.45: extra arguments are ignored.
+    -- As memcached 1.6.46: extra arguments are ignored.
     t.assert_equals(parse('delete k 1\r\n').key, 'k')
     t.assert_equals(parse('delete k 1 noreply\r\n').noreply, true)
     t.assert_equals(parse('delete k 0 noreply x\r\n').noreply, false)
@@ -442,7 +450,7 @@ g.test_other_commands = function()
         15,
         'CLIENT_ERROR invalid exptime argument\r\n',
     })
-    -- Extra arguments are ignored (memcached 1.6.45).
+    -- Extra arguments are ignored (memcached 1.6.46).
     t.assert_equals(parse('flush_all 1 2 3\r\n').delay, 1)
     -- A leading space: memcached's second table of commands still works.
     t.assert_equals(parse(' flush_all\r\n').op, 'flush')
@@ -483,7 +491,7 @@ g.test_unknown_commands = function()
     )
     -- noreply hides it too.
     t.assert_equals(parsed('bogus noreply\r\n'), {false, 16})
-    -- Lines shorter than 4 bytes (memcached 1.6.45).
+    -- Lines shorter than 4 bytes (memcached 1.6.46).
     local FORMAT = 'CLIENT_ERROR bad command line format\r\n'
     t.assert_equals(parsed('\r\n'), {false, 3, FORMAT})
     t.assert_equals(parsed('\n'), {false, 2, FORMAT})

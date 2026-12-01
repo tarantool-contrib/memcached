@@ -15,7 +15,7 @@ difference.
 
 ## Running
 
-The image `mcc-compat:3.9` is the dev image plus memcached 1.6.45, the
+The image `mcc-compat:3.9` is the dev image plus memcached 1.6.46, the
 reference (built from source, with `t/` in `/opt/memcached-src`).
 Run everything from the repository root:
 
@@ -34,7 +34,7 @@ The variables below go inside the container command, for example
 
 | variable | meaning |
 |---|---|
-| `MCC_COMPAT_MEMCACHED` | reference binary, default `memcached` (1.6.45) |
+| `MCC_COMPAT_MEMCACHED` | reference binary, default `memcached` (1.6.46) |
 | `MCC_COMPAT_TRACE` | log every exchange |
 | `MCC_COMPAT_TIMEOUT` | reply timeout in seconds, default 3 |
 | `MCC_COMPAT_FUZZ_ITERS` | fuzz steps per seed, default 300 (CI); use e.g. 20000 for a long run |
@@ -74,8 +74,8 @@ memcached source tree, perl or prove, is missing.
 Each entry has an `id`, a `class` and a `reason`, plus a `source` reference
 into memcached (and a `repro` for class a). The optional fields:
 
-- `ref`: the reference versions the entry applies to, e.g. `'>1.6.45'`
-  (none uses it: 1.6.45 is the only reference).
+- `ref`: the reference versions the entry applies to, e.g. `'>1.6.46'`
+  (none uses it: 1.6.46 is the only reference).
 - `match(c)`: whether the entry explains a whole step.
 - `fix(c) -> ref, got`: rewrites the replies to undo exactly this divergence.
   Fixes compose, so one step can hit several entries.
@@ -92,8 +92,8 @@ The classes:
   summary lists it first.
 - **b**: intentional.
 - **c**: specific to a memcached version. There are none: contrib follows
-  memcached 1.6.45 for both protocols and its `version` reply names 1.6.45.
-  The bugs of 1.6.45 that contrib doesn't copy are class b.
+  memcached 1.6.46 for both protocols and its `version` reply names 1.6.46.
+  The bugs of 1.6.46 that contrib doesn't copy are class b.
 
 The full classified list, with reproducers, is in `allowlist.lua`; the
 expected layer 3 failures are in `memcached_t_expected.lua`.

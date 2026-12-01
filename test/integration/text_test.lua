@@ -221,7 +221,7 @@ end
 g.test_bogus_commands = function(cg)
     local c = cg.c
     check(c, 'boguscommand slkdsldkfjsd\r\n', 'ERROR\r\n')
-    -- As memcached 1.6.45: a line shorter than 4 bytes and too few
+    -- As memcached 1.6.46: a line shorter than 4 bytes and too few
     -- arguments are "bad command line format".
     local FORMAT = 'CLIENT_ERROR bad command line format\r\n'
     check(c, '\r\n', FORMAT)
@@ -229,12 +229,13 @@ g.test_bogus_commands = function(cg)
     check(c, 'set foo 0 0\r\n', FORMAT)
     -- The connection is still usable.
     check(c, 'set foo 0 0 1\r\nx\r\n', 'STORED\r\n')
-    -- A bad length: the data block isn't known, so it is parsed as a
-    -- command (a short line here).
-    check(c, 'set foo 0 0 x\r\ny\r\n', FORMAT .. FORMAT)
     -- Other errors swallow the data block.
     check(c, 'set foo x 0 1\r\ny\r\n', FORMAT)
     check(c, 'get foo\r\n', 'VALUE foo 0 1\r\nx\r\nEND\r\n')
+    -- A bad length: the data block can't be skipped, so the connection is
+    -- closed after the error (memcached 1.6.46), not to read it as commands.
+    check(c, 'set foo 0 0 x\r\ny\r\n', FORMAT)
+    t.assert(c:is_closed())
 end
 
 g.test_cas = function(cg)
@@ -250,12 +251,17 @@ g.test_cas = function(cg)
             'CLIENT_ERROR bad command line format\r\n'
         )
     end
-    -- A bad length: nothing to swallow.
+    -- A bad length: nothing to swallow, the connection is closed after the
+    -- error (memcached 1.6.46).
     check(
         c,
         'cas bad 0 0 blah 0\r\n',
         'CLIENT_ERROR bad command line format\r\n'
     )
+    t.assert(c:is_closed())
+    c:close()
+    c = client.must_connect(cg.port)
+    cg.c = c
     check(c, 'gets foo\r\n', 'END\r\n')
     check(c, 'set foo 0 0 6\r\nbarval\r\n', 'STORED\r\n')
     c:send('gets foo\r\n')
@@ -636,7 +642,7 @@ g.test_key_validation = function(cg)
     check(c, ('delete %s\r\n'):format(long), FORMAT)
     check(c, ('incr %s 1\r\n'):format(long), FORMAT)
     check(c, ('touch %s 1\r\n'):format(long), FORMAT)
-    -- The data block of a rejected set is swallowed (memcached 1.6.45).
+    -- The data block of a rejected set is swallowed (memcached 1.6.46).
     check(c, ('set %s 0 0 1\r\nx\r\n'):format(long), FORMAT)
     -- Control characters are fine, as in memcached.
     check(c, 'get a\tb\r\n', 'END\r\n')
@@ -653,7 +659,7 @@ g.test_bad_data_chunk = function(cg)
     local c = cg.c
     -- The value is longer than announced: the announced bytes plus two are
     -- consumed, the rest is parsed as a command.
-    -- "\r\n" alone is a short line (memcached 1.6.45).
+    -- "\r\n" alone is a short line (memcached 1.6.46).
     check(
         c,
         'set foo 0 0 3\r\nabcdefg\r\n',
