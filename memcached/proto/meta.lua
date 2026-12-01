@@ -508,9 +508,12 @@ local function parse_ms(buf, pos, nl, toks, ntok, opts)
     if ntok < 3 then
         return false, nl + 1, E_FORMAT
     end
+    -- A bad <datalen> closes the connection after the reply, as in
+    -- memcached 1.6.46 (PROCESS_REQUEST_ERROR): the data block can't be
+    -- skipped, and it isn't to be read as commands.
     local vlen = parse_i32(toks[3])
     if vlen == nil or vlen < 0 or vlen > MAX_DATA_LENGTH then
-        return false, nl + 1, E_FORMAT
+        return false, nl + 1, E_FORMAT, true
     end
     local data_start = nl + 1
     local data_next = data_start + vlen + 2
@@ -584,7 +587,7 @@ local LINE_PARSERS = {
     me = parse_me,
 }
 
--- The tokenizer of memcached 1.6.45 (vendor/mcmc _mcmc_tokenize_meta) fails
+-- The tokenizer of memcached 1.6.46 (vendor/mcmc _mcmc_tokenize_meta) fails
 -- on a flag token that starts with neither a letter (A-z, '[' to '`'
 -- included) nor a digit, among the first 23 tokens; the command then gets
 -- "bad command line format" (the flag checks would give "invalid flag").
@@ -612,7 +615,7 @@ end
 --   skipped as they arrive (the data block of a failed ms);
 -- - close = true: close the connection after the reply, if any (more
 --   than MAX_LINE_LENGTH bytes without a \n: a silent close, as memcached
---   does).
+--   does; an ms with a bad <datalen>: after the error).
 -- opts.max_item_size: the limit for ms data, 1048576 by default.
 function M.parse(buf, pos, opts)
     pos = pos or 1

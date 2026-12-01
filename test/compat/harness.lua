@@ -760,7 +760,7 @@ local function note_stats(req, ref_names, our_names)
     end
 end
 
--- Versions: '1.6.45' -> comparable number.
+-- Versions: '1.6.46' -> comparable number.
 local function version_num(v)
     local a, b, c = tostring(v or ''):match('^(%d+)%.(%d+)%.(%d+)')
     if a == nil then

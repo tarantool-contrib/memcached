@@ -1,5 +1,5 @@
 # Compat test image: the dev image (Tarantool 3.9 + luatest) plus a reference
-# memcached 1.6.45 built from source (the version
+# memcached 1.6.46 built from source (the version
 # tarantool-contrib/memcached follows and its VERSION reply names). The source tree, with its t/ tests and the
 # test helpers (memcached-debug, timedrun), stays in /opt/memcached-src.
 #
@@ -7,8 +7,8 @@
 #   MCC_IMAGE=mcc-compat:3.9 docker/run.sh 'luatest -v test/compat'
 ARG BASE=mcc-dev:3.9
 FROM ${BASE}
-ARG MEMCACHED_VERSION=1.6.45
-ARG MEMCACHED_SHA1=45038980ea7045a548b9b5b5125ef7116312a768
+ARG MEMCACHED_VERSION=1.6.46
+ARG MEMCACHED_SHA1=f13f92773e31d21bb5a30895bd9cb0542d1732ec
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       libevent-dev pkg-config perl autoconf automake \

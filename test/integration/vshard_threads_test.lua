@@ -415,7 +415,7 @@ g.test_protocol = function(cg)
     check(c2, ('mg %s s\r\n'):format(b[5]), 'HD s0 Z\r\n')
     t.assert_equals(
         c:call('version\r\n'):match('^VERSION 1%.6%.%d+%-mcc'),
-        'VERSION 1.6.45-mcc'
+        'VERSION 1.6.46-mcc'
     )
 end
 

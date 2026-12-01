@@ -128,7 +128,7 @@ g.test_tx = function(cg)
             'set big 0 0 11\r\n12345678901\r\n',
             'SERVER_ERROR object too large for cache\r\n',
         },
-        {'set k 0 0 abc\r\n', 'CLIENT_ERROR bad command line format\r\n'},
+        {'set k 0 0\r\n', 'CLIENT_ERROR bad command line format\r\n'},
         {'mn\r\n', 'MN\r\n'},
         {'mg b v\r\n', 'VA 2\r\nyy\r\n', '\r\nyy\r\n'},
     }

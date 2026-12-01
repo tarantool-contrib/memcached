@@ -36,7 +36,7 @@ local META = 'memcached.proto.meta'
 -- the package (app.manifest.toml); a source tree tt didn't build has none.
 local has_version, version_lua = pcall(require, 'memcached.version')
 M.VERSION = has_version and version_lua.version or 'scm'
-M.MEMCACHED_VERSION = '1.6.45'
+M.MEMCACHED_VERSION = '1.6.46'
 
 M.DEFAULT_MAX_CONNECTIONS = 4096
 M.DEFAULT_MAX_ITEM_SIZE = 1048576
