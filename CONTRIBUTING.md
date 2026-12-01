@@ -162,7 +162,7 @@ do the same before pushing a change of the C file.
 `test/compat/` sends the same requests to a real memcached and to
 tarantool-contrib/memcached and compares the replies; see
 [`test/compat/README.md`](test/compat/README.md). Its image adds memcached
-1.6.45, the reference, to the dev image:
+1.6.46, the reference, to the dev image:
 
 ```sh
 docker build -t mcc-compat:3.9 test/compat      # after mcc-dev:3.9
@@ -272,7 +272,7 @@ working tree: benchmark a copy (`MCC_SRC`). See
   Tarantool 3.9 release built from source and cached;
 - `compat.yml`: builds the dev image (with the cached tt) and the compat
   image and runs the compat suite with a short fuzz against memcached
-  1.6.45;
+  1.6.46;
 - `pack.yml`: `tt package pack --format rock,rock-src`, then
   `test/rock/consumer.sh` on the binary rock and on the source rock alone;
   the rocks are an artifact of the run.

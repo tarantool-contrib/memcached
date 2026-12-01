@@ -59,7 +59,7 @@ M.NON_NUMERIC = 'CLIENT_ERROR cannot increment or decrement non-numeric value'
 
 -- Numbers ---------------------------------------------------------------
 --
--- As memcached 1.6.45 parses them: mcmc_toktou32/_tokto32/_toktou64 for
+-- As memcached 1.6.46 parses them: mcmc_toktou32/_tokto32/_toktou64 for
 -- most numbers (digits only, a '-' for the signed one, a length limit), and
 -- safe_strtoul/safe_strtol (strtoul/strtol, then a cast) for the flags and
 -- the exptime of the storage commands.
@@ -249,7 +249,7 @@ local item_size = M.item_size
 
 -- Parsing ---------------------------------------------------------------
 --
--- As memcached 1.6.45's process_request (proto_parser.c) and
+-- As memcached 1.6.46's process_request (proto_parser.c) and
 -- process_command_ascii (proto_text.c):
 -- - a line shorter than 4 bytes, its "\n" included, is "bad command line
 --   format";
@@ -332,11 +332,13 @@ local function storage(mode, with_cas)
         if n < 5 then
             return false, next_pos, BAD_FORMAT
         end
-        -- The length is checked first: noreply doesn't hide its errors,
-        -- and the data block isn't swallowed then.
+        -- The length is checked first: noreply doesn't hide its errors.
+        -- Without a length the data block can't be skipped, so, as
+        -- memcached 1.6.46 does (PROCESS_REQUEST_ERROR), the connection is
+        -- closed after the reply: the data isn't read as commands.
         local vlen = parse_i32(tokens[5])
         if vlen == nil or vlen < 0 or vlen > INT_MAX - 2 then
-            return false, next_pos, BAD_FORMAT
+            return false, next_pos, BAD_FORMAT, true
         end
         -- The data block is [next_pos, data_end), then "\r\n". From here
         -- on an error swallows it.

@@ -1,4 +1,4 @@
--- Known divergences between memcached 1.6.45 and tarantool-contrib/memcached.
+-- Known divergences between memcached 1.6.46 and tarantool-contrib/memcached.
 --
 -- A mismatch passes only if an entry explains it:
 -- - a scenario step (or a whole scenario) tagged with allow = <id>, when the
@@ -12,10 +12,10 @@
 --   class           'a' contrib bug (known, not fixed yet: the suite stays
 --                   green and the summary lists it), 'b' intentional,
 --                   'c' specific to a memcached version (none: contrib
---                   follows 1.6.45, the only reference)
---   ref             reference versions the entry applies to, e.g. '>1.6.45'
---                   or '<=1.6.45'; nil = every version
---   source          where memcached 1.6.45 does it
+--                   follows 1.6.46, the only reference)
+--   ref             reference versions the entry applies to, e.g. '>1.6.46'
+--                   or '<=1.6.46'; nil = every version
+--   source          where memcached 1.6.46 does it
 --   repro           class 'a': a minimal reproducer
 --   match(c)        whether the entry explains a whole step: c.req (request
 --                   bytes), c.ref / c.got (normalised replies), c.ref_status
@@ -63,9 +63,11 @@ return {
         id = 'key_binary_per_request',
         class = 'b',
         reason = 'mg/me k: the key is returned in base64 only when b is in '
-            .. 'the same request; memcached remembers it per item '
-            .. '(ITEM_KEY_BINARY, set by ms b only)',
-        source = 'proto_parser.c process_mget_cmd META_KEY(...ITEM_KEY_BINARY)',
+            .. 'the same request; memcached also remembers it per item '
+            .. '(ITEM_KEY_BINARY, set by a store or an autovivify with b), '
+            .. 'so an item stored with b and fetched without it differs',
+        source = 'proto_parser.c process_mget_cmd META_KEY(of.key_binary || '
+            .. 'ITEM_KEY_BINARY)',
     },
     {
         id = 'opaque_too_long_first',

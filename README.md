@@ -128,7 +128,7 @@ The version is that of the `v*` git tags: `0.1.0` on the tag `v0.1.0`,
 `0.1.1-dev.3+gabc1234` three commits after it (`dirty` is added for
 uncommitted changes). tt writes it into `memcached/version.lua` when it
 builds the package; `require('memcached').VERSION` and the `version` reply
-(`VERSION 1.6.45-mcc-<version>`) give it.
+(`VERSION 1.6.46-mcc-<version>`) give it.
 
 The rock installs the modules `memcached`, `memcached.*` and
 `roles.memcached`. These are the names tarantool/memcached uses too, so the
@@ -540,13 +540,15 @@ threads plus a per-thread list in `threads`. With threads it yields.
 
 ## Protocol support
 
-This module implements the ASCII protocol of memcached 1.6.45, the
+This module implements the ASCII protocol of memcached 1.6.46, the
 classic and the meta commands, and its `version` reply is `VERSION
-1.6.45-mcc-0.1.0`. The parsing follows 1.6.45 too: a line shorter than 4
+1.6.46-mcc-0.1.0`. The parsing follows 1.6.46 too: a line shorter than 4
 bytes or a command without its arguments is `CLIENT_ERROR bad command line
-format`, extra arguments are ignored, and a storage command rejected after
-its length is read swallows its data block. The differential test suite
-(`test/compat/`) runs the same requests against memcached 1.6.45 and
+format`, extra arguments are ignored, a storage command with a bad
+length gets that error and the connection is closed (its data can't be
+skipped), and a storage command rejected after its length is read
+swallows its data block. The differential test suite
+(`test/compat/`) runs the same requests against memcached 1.6.46 and
 compares the replies.
 
 | feature | memcached 1.6 | this module |
@@ -605,7 +607,7 @@ The full list, with the reasons and the memcached source references, is
 - `me` shows `cls=1` and `size=<key + value length>`, and so do the dumps;
   `mgdump` base64-encodes a key by its bytes, not by how it was set;
 - a failing `get` keeps the replies of the pipelined commands before it;
-- two bugs of memcached 1.6.45 are not copied: the extra `\r\n` after the
+- two bugs of memcached 1.6.46 are not copied: the extra `\r\n` after the
   error of a `get` with a too long key, and `me <key> b` ignoring `b`;
 - `stats detail on` records no per-prefix stats: `stats detail dump` is
   always empty.

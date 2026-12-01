@@ -108,7 +108,7 @@ end
 -- memcached/version.lua, so it is that of the tree tt built, or 'scm'.
 local function built_version_reply()
     local ok, version = pcall(require, 'memcached.version')
-    return ('VERSION 1.6.45-mcc-%s\r\n'):format(
+    return ('VERSION 1.6.46-mcc-%s\r\n'):format(
         ok and version.version or 'scm'
     )
 end
@@ -211,11 +211,11 @@ g.test_new_code_on_the_same_connection = function(cg)
     t.assert_equals(c:call('version\r\n'), built_version_reply())
     set_version(cg, 'patched')
     reload(cg)
-    t.assert_equals(c:call('version\r\n'), 'VERSION 1.6.45-mcc-patched\r\n')
+    t.assert_equals(c:call('version\r\n'), 'VERSION 1.6.46-mcc-patched\r\n')
     c:send('stats\r\n')
     t.assert_str_contains(
         c:read_until('END\r\n'),
-        'STAT version 1.6.45-mcc-patched\r\n'
+        'STAT version 1.6.46-mcc-patched\r\n'
     )
     t.assert_equals(
         cg.server:exec(function()
@@ -389,7 +389,7 @@ g.test_failed_reload_keeps_the_old_code = function(cg)
     set_version(cg, 'fixed')
     t.assert_not_equals(reload(cg), nil)
     t.assert_not(marked(cg))
-    t.assert_equals(c:call('version\r\n'), 'VERSION 1.6.45-mcc-fixed\r\n')
+    t.assert_equals(c:call('version\r\n'), 'VERSION 1.6.46-mcc-fixed\r\n')
 end
 
 g.test_sweepers_and_refreshers = function(cg)
@@ -511,7 +511,7 @@ g.test_threads = function(cg)
     for _, c in ipairs(conns) do
         t.assert_equals(
             c:call('version\r\n'),
-            'VERSION 1.6.45-mcc-patched\r\n'
+            'VERSION 1.6.46-mcc-patched\r\n'
         )
     end
     local after = thread_state(cg)
@@ -528,7 +528,7 @@ g.test_threads = function(cg)
         local c = connect(cg)
         t.assert_equals(
             c:call('version\r\n'),
-            'VERSION 1.6.45-mcc-patched\r\n'
+            'VERSION 1.6.46-mcc-patched\r\n'
         )
         t.assert_equals(c:get('a', 'get'), nil)
     end
@@ -586,7 +586,7 @@ gp.test_threads_follow_package_path = function(cg)
     for _, c in ipairs(conns) do
         t.assert_equals(
             c:call('version\r\n'),
-            'VERSION 1.6.45-mcc-patched\r\n'
+            'VERSION 1.6.46-mcc-patched\r\n'
         )
     end
     -- TX's package.path changes: the next reload follows it everywhere.
@@ -609,7 +609,7 @@ gp.test_threads_follow_package_path = function(cg)
     for _, c in ipairs(conns) do
         t.assert_equals(
             c:call('version\r\n'),
-            'VERSION 1.6.45-mcc-second\r\n'
+            'VERSION 1.6.46-mcc-second\r\n'
         )
         t.assert_equals(c:set('a', '1'), 'STORED\r\n')
     end

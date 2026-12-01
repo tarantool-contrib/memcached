@@ -561,7 +561,6 @@ g.test_batch_pipelines = function(cg)
         -- Numbers in the forms the parser reads otherwise than as digits.
         'set h 007 0 1\r\nx\r\nget h\r\n',
         'set h 0 0 00000000001\r\nx\r\nget h\r\n',
-        'set h 0 0 000000000001\r\nx\r\nget h\r\n',
         'set h 4294967297 0 1\r\nx\r\nget h\r\n',
         'set h +1 0 1\r\nx\r\nget h\r\n',
         'set h 0 +1 1\r\nx\r\nget h\r\n',
@@ -574,8 +573,6 @@ g.test_batch_pipelines = function(cg)
         'get ' .. long .. '\r\nget a\r\n',
         'get a ' .. long .. '\r\nget a\r\n',
         'get\r\nget a\r\nget \r\nGET a\r\n get a\r\nget a\r\n',
-        'set h 0 0 -1\r\nget a\r\n',
-        'set h 0 0 x\r\nget a\r\n',
         'set h 0 0\r\nget a\r\n',
         'set h 0 0 1\r\nxy\r\nget a\r\n',
         'set ' .. long .. ' 0 0 1\r\nx\r\nget a\r\n',
@@ -584,6 +581,32 @@ g.test_batch_pipelines = function(cg)
         'get a\r\nversion\r\n',
     })
     t.assert(counts.batch > 20, counts.batch)
+end
+
+-- A bad length closes the connection after the error on both paths, a
+-- command the C batch served before it in the same input (memcached
+-- 1.6.46: the data block can't be skipped).
+g.test_bad_length_closes = function(cg)
+    local FORMAT = 'CLIENT_ERROR bad command line format\r\n'
+    for _, on in ipairs({false, true}) do
+        for _, cmd in ipairs({
+            'set h 0 0 -1',
+            'set h 0 0 x',
+            -- More than the 11 characters mcmc_tokto32 reads.
+            'set h 0 0 000000000001',
+            'add g 0 0 -1 noreply',
+            'ms h -1',
+            'ms h x',
+        }) do
+            local what = ('%s, datapath %s'):format(cmd, on)
+            reset(cg)
+            t.assert_equals(mcc.datapath(on).enabled, on)
+            local c = cg.client
+            c:send(set_cmd('a', '1') .. cmd .. '\r\nget a\r\n')
+            t.assert_equals(c:read_until(FORMAT), 'STORED\r\n' .. FORMAT, what)
+            t.assert(c:is_closed(), what)
+        end
+    end
 end
 
 -- The items that the gets of the C batch hold keep an arithmetic after
@@ -1104,7 +1127,6 @@ g.test_batch_storage = function(cg)
             'append d 0 0 1\r\nx\r\ncas d 0 0 1 1\r\nx\r\nadd d 0 0 1\r\ny\r\n'
                 .. 'get d\r\n',
             -- Forms left to Lua.
-            'add g 0 0 -1\r\nget a\r\n',
             'cas g 0 0 1\r\nx\r\nget a\r\n',
             'cas g 0 0 1 noreply\r\nx\r\nget a\r\n',
             'cas g 0 0 1 x\r\nx\r\nget a\r\n',
@@ -1402,8 +1424,6 @@ g.test_batch_meta_set = function(cg)
             ms_cmd('d', 'v', ' ME c') .. 'mg d v\r\n',
             -- Forms and flags left to Lua.
             'ms a\r\nmg a v\r\n',
-            'ms a x\r\nmg a v\r\n',
-            'ms a -1\r\nmg a v\r\n',
             ms_cmd('a', 'x', ' MX') .. 'mg a v\r\n',
             ms_cmd('a', 'x', ' M') .. 'mg a v\r\n',
             ms_cmd('a', 'x', ' E5') .. 'mg a v c\r\n',

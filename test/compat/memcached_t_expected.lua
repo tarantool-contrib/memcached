@@ -7,7 +7,7 @@
 --   b  intentional (see allowlist.lua) or not applicable: the test uses a
 --      memcached-only option or internals.
 -- Checked against the reference binary with MCC_COMPAT_T_REFERENCE:
--- /opt/memcached-src/memcached-debug (1.6.45) passes every file.
+-- /opt/memcached-src/memcached-debug (1.6.46) passes every file.
 return {
     ['flush-all'] = {
         failures = {

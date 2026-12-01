@@ -75,16 +75,17 @@ data path, distributed as the rock `memcached`.
   an existing space when the mode changes; read-only instances and hot
   reloads leave it.
 
-- The memcached text protocol of memcached 1.6.45 (the `version` reply is
-  `VERSION 1.6.45-mcc-<version>`): the classic commands (`get`,
+- The memcached text protocol of memcached 1.6.46 (the `version` reply is
+  `VERSION 1.6.46-mcc-<version>`): the classic commands (`get`,
   `gets`, `gat`, `gats`, `set`, `add`, `replace`, `append`, `prepend`,
   `cas`, `delete`, `incr`, `decr`, `touch`, `flush_all`, `stats`,
   `version`, `verbosity`, `quit`) and the meta commands (`mg`, `ms`, `md`,
   `ma`, `mn`, `me`) with their flags, including win tokens, stale items,
   autovivification, explicit CAS (`E`) and base64 keys. Command names
   are case-sensitive, keys may hold control characters, client flags
-  above 2^32-1 are truncated to 32 bits, and a too long line closes the
-  connection silently, and `incr`/`decr` pad a shorter number with
+  above 2^32-1 are truncated to 32 bits, a too long line closes the
+  connection silently, a storage command or an `ms` with a bad data
+  length closes it after the error, and `incr`/`decr` pad a shorter number with
   spaces to the old length and keep the fetched flag, the stale marker and
   the win token when memcached updates the number in place, and drop all
   three when it writes a new item. `max_item_size` limits the
@@ -190,7 +191,7 @@ data path, distributed as the rock `memcached`.
   one syscall fewer per request, plain memtx gets without a transaction, and
   the flush time and the read-only state cached (the flush time invalidated
   by named triggers on `_mcc_meta` and `_truncate`).
-- A differential test suite against memcached 1.6.45 (scenarios, a fuzzer
+- A differential test suite against memcached 1.6.46 (scenarios, a fuzzer
   and memcached's own `t/*.t` tests), and benchmarks against
   tarantool/memcached and memcached.
 - The package is built, tested and packed with tt v3 (built from

@@ -233,7 +233,7 @@ g.test_mg_errors = function()
     assert_err('mg foo m o o o o o o o o o', E_FLAG)
     assert_err('mg foo v v', E_DUPLICATE)
     assert_err('mg foo Oa Ob', E_DUPLICATE)
-    -- memcached 1.6.45's tokenizer: a flag starts with a letter or a digit.
+    -- memcached 1.6.46's tokenizer: a flag starts with a letter or a digit.
     assert_err('mg foo \xc3\xa9', E_FORMAT)
     assert_err('mg foo +', E_FORMAT)
     assert_err('mg foo {', E_FORMAT)
@@ -528,20 +528,24 @@ g.test_ms_bad_data_chunk = function()
 end
 
 g.test_ms_bad_datalen = function()
-    -- Without a valid <datalen> nothing is swallowed.
+    -- Without a valid <datalen> nothing is swallowed. A missing one is an
+    -- error; a bad one closes the connection after it (memcached 1.6.46):
+    -- the data block isn't to be read as commands.
+    for _, line in ipairs({'ms', 'ms foo'}) do
+        local s = line .. '\r\nhi\r\n'
+        t.assert_equals({parse_err(s)}, {E_FORMAT, #line + 3}, line)
+    end
     for _, line in ipairs({
-        'ms',
-        'ms foo',
         'ms foo abc',
         'ms foo -1',
         'ms foo 1.5',
         'ms foo 99999999999',
         'ms foo 2147483646',
         'ms foo 0x10',
+        'ms foo -1 q',
     }) do
         local s = line .. '\r\nhi\r\n'
-        local err, pos = parse_err(s)
-        t.assert_equals({err, pos}, {E_FORMAT, #line + 3}, line)
+        t.assert_equals({parse_err(s)}, {E_FORMAT, #line + 3, true}, line)
     end
 end
 
@@ -831,7 +835,7 @@ end
 g.test_mn = function()
     t.assert_equals(parse1('mn\r\n'), {op = 'mn', meta = {cmd = 'mn'}})
     t.assert_equals(parse1('mn\r\n').op, 'mn')
-    -- Shorter than 4 bytes (memcached 1.6.45).
+    -- Shorter than 4 bytes (memcached 1.6.46).
     t.assert_equals({meta.parse('mn\n', 1)}, {false, 4, E_FORMAT})
     -- mn takes no arguments; memcached ignores anything after it.
     t.assert_equals(parse1('mn foo q\r\n').op, 'mn')

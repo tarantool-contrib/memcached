@@ -1,4 +1,4 @@
-# The differential compat suite (test/compat) against memcached 1.6.45, in
+# The differential compat suite (test/compat) against memcached 1.6.46, in
 # the compat image: scenarios, a short fuzz and memcached's own t/*.t tests.
 # A manual run can ask for a longer fuzz.
 name: compat

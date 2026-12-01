@@ -1244,8 +1244,8 @@ value applies to them at once, counted from their last batch.
 Some commands never reach the engine:
 - `version`, `verbosity`, `quit` and `mn` are answered by the front-end
   (`me` is a peek `get` and does reach it). `version` returns `VERSION
-  1.6.45-mcc-<ver>` (`server.MEMCACHED_VERSION`, `server.VERSION`): the
-  protocol is the one of memcached 1.6.45. `server.VERSION` is
+  1.6.46-mcc-<ver>` (`server.MEMCACHED_VERSION`, `server.VERSION`): the
+  protocol is the one of memcached 1.6.46. `server.VERSION` is
   `require('memcached.version').version`, the file tt generates when it
   builds the package (the `v*` git tags), and `scm` without it;
 - `stats` is answered by the front-end from its counters and
@@ -1349,7 +1349,10 @@ These rules hold for every parser:
   (nil for both cases, a silent close as memcached does): a command line
   without `\n` longer than 2048 bytes (a line that starts with `get ` or
   `gets `, after at most 100 spaces, may be up to 1 MiB), or an unknown
-  classic command whose last token starts with `HTTP/`.
+  classic command whose last token starts with `HTTP/`. It is also set
+  with `CLIENT_ERROR bad command line format` for a storage command or an
+  `ms` whose data length is bad, as memcached 1.6.46 does: the data block
+  can't be skipped, and it must not be read as commands.
 - Engine fields go at the top level of `req`. Protocol-only data goes in
   `req.meta` (meta) or in `cmd`, `noreply`, `with_cas`, `touch_only`,
   `too_large` (classic); the vshard backend strips these before sending.
@@ -1375,7 +1378,7 @@ These rules hold for every parser:
 - `get a b` is parsed to `{op = 'retrieve', multi = {<engine get reqs>}}`;
   the server flattens `multi` into the batch, and `encode` receives the array
   of responses. A `SERVER_ERROR` for any key drops the partial result;
-- the line is parsed as memcached 1.6.45's `process_request` does: a
+- the line is parsed as memcached 1.6.46's `process_request` does: a
   line shorter than 4 bytes (its `\n` included) is `CLIENT_ERROR bad
   command line format`; the command name is the line up to the first space
   (a leading space makes it empty, and then only `flush_all`, `verbosity`
@@ -1393,10 +1396,11 @@ These rules hold for every parser:
   (`verbosity`), `mcmc_toktou64` (`incr`/`decr` deltas, `cas` uniques:
   digits only, at most 22), and `strtol` for the exptime of the storage
   commands (a sign and leading whitespace allowed, cast to int32);
-- a storage command whose `<bytes>` is missing or bad fails before its
-  data block, which is then parsed as commands, and `noreply` doesn't hide
-  that error; any later error (key, flags, exptime, cas unique, size)
-  swallows the data block;
+- a storage command whose `<bytes>` is missing fails before its data
+  block, which is then parsed as commands; a bad `<bytes>` (not an int32,
+  negative, above 2^31-3) closes the connection after the error. `noreply`
+  doesn't hide either error; any later error (key, flags, exptime, cas
+  unique, size) swallows the data block;
 - `touch` is a `get` with `touch_ttl` and `touch_only`;
 - `verbosity` is capped at 2 and has no effect on logging.
 
@@ -1405,7 +1409,7 @@ These rules hold for every parser:
   `u64str`;
 - the flag rules, error strings and limits (20 tokens, 32-byte opaque)
   follow memcached's `proto_parser.c`; meta errors are never hidden by `q`;
-- as memcached 1.6.45's tokenizer, a flag token (among the first 23
+- as memcached 1.6.46's tokenizer, a flag token (among the first 23
   tokens) that starts with neither a letter nor a digit is `CLIENT_ERROR
   bad command line format` before anything else, so an `ms` data block is
   not swallowed then; a line shorter than 4 bytes (`mn\n`) is that error
@@ -2141,7 +2145,7 @@ The option `vshard = {router, timeout}`:
     cannot pipeline other commands before metadump|mgdump`, as memcached
     does.
   - Commands after it in the same packet are answered after the dump.
-- **Formats**, as in memcached 1.6.45:
+- **Formats**, as in memcached 1.6.46:
   - metadump: `OK\r\n`, then one line per item, then `END\r\n`. A line is
     `key=<uriencoded> exp=<-1|abs> la=<abs> cas=<n> fetch=<yes|no> cls=1
     size=<#key+#value> flags=<n> \n`, with the trailing space and no
@@ -2543,7 +2547,7 @@ as `alias`.
   `test/helpers/threads.lua` `start(..., {setsearchroot = false})` turns
   that off.
 - Opt-in benchmarks in the suites: `MCC_BENCH=1`.
-- `test/compat/`: the differential suite against real memcached 1.6.45
+- `test/compat/`: the differential suite against real memcached 1.6.46
   (scenarios, a fuzzer, memcached's own `t/*.t` through a shim); see
   `test/compat/README.md`. Its allowlist `test/compat/allowlist.lua` is the
   authoritative list of divergences from memcached.
